@@ -1,0 +1,23 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local n8n runtime data (never commit credentials or execution logs)
+database.sqlite
+database.sqlite-*
+config
+crash.journal
+*.log
+binaryData/
+ssh/
+output/
+
+# Generated PDFs & private sample schedules
+*.pdf
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/

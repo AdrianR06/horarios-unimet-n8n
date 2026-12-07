@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HorarioEstudiantil",
+  "type": "object",
+  "required": [
+    "periodo",
+    "estudiante",
+    "id_estudiante",
+    "materias"
+  ],
+  "properties": {
+    "periodo": {
+      "type": "string"
+    },
+    "estudiante": {
+      "type": "string"
+    },
+    "id_estudiante": {
+      "type": "string"
+    },
+    "materias": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "codigo",
+          "seccion",
+          "horarios"
+        ],
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "seccion": {
+            "type": "string"
+          },
+          "horarios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "dia",
+                "hora_inicio",
+                "hora_fin"
+              ],
+              "properties": {
+                "dia": {
+                  "type": "string"
+                },
+                "hora_inicio": {
+                  "type": "string",
+                  "pattern": "^\\d{2}:\\d{2}$"
+                },
+                "hora_fin": {
+                  "type": "string",
+                  "pattern": "^\\d{2}:\\d{2}$"
+                },
+                "aula": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "profesor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

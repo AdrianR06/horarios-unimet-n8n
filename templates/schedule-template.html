@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<!-- 
+  PLANTILLA INTELIGENTE PARA GENERACIÓN DE HORARIOS (AI-FRIENDLY A4)
+  
+  INSTRUCCIONES PARA LA IA GENERADORA:
+  1. ESTRUCTURA FLEXIBLE: Esta tabla es una matriz que DEBE adaptarse a los datos.
+     - Puedes agregar o eliminar filas (bloques horarios) según sea necesario.
+     - Puedes agregar o eliminar columnas (días) si el horario lo requiere (ej: Lunes a Sábado).
+  
+  2. COLUMNA VIRTUAL (OPCIONAL): 
+     - La columna "Virtuales" y su celda lateral (rowspan) son COMPLETAMENTE OPCIONALES.
+     - Si NO hay materias virtuales en los datos de entrada, ELIMINA la etiqueta <th>Virtuales</th> y la etiqueta <td> correspondiente que contiene las tarjetas virtuales.
+  
+  3. ESTÉTICA Y AJUSTE A4 (CRÍTICO):
+     - El objetivo PRIORITARIO es que la tabla completa quepa en UNA hoja A4 apaisada.
+     - Si modificas la matriz agregando filas o columnas, DEBES REDUCIR proporcionalmente el alto/ancho de las celdas (th, td) para asegurar que la tabla no exceda el tamaño de la página.
+     - El script de ajuste de texto incluido trabajará con el tamaño que tú definas para la celda.
+     - Si necesitas más colores, agrega nuevas clases .color-X en la sección <style>.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Horario de Clases</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Roboto Condensed', sans-serif;
+      background-color: #121212;
+      color: white;
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh;
+      min-width: 1550px; 
+    }
+    .hoja {
+      width: 100%; max-width: 1500px;
+      padding: 20px; box-sizing: border-box;
+    }
+    .titulo-container { text-align: center; padding: 10px; }
+    .titulo-container h1 {
+      font-size: 36px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    }
+
+    /* SISTEMA DE GRILLA/TABLA */
+    .tabla-horario {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 10px; /* Espaciado entre celdas */
+      table-layout: fixed;
+    }
+    
+    th, td {
+      text-align: center; vertical-align: middle;
+      border-radius: 15px; border: none;
+    }
+
+    /* CABECERAS (Días) */
+    th.dia {
+      background-color: #16a1db; color: white;
+      font-weight: 700; font-size: 32px; text-transform: uppercase;
+      height: 60px; padding: 20px 4px;
+    }
+
+    /* COLUMNA HORARIA (Izquierda) */
+    th.hora {
+      background-color: #ef6d00; color: white;
+      font-weight: 700; font-size: 32px;
+    }
+
+    /* ESPACIO LOGO (Sup. Izq) */
+    th.vacio { background-color: transparent; }
+
+    /* CELDAS DE MATERIA */
+    td.clase, td.vacio-cell {
+      background-color: #252525; /* Fondo tarjeta */
+      color: #e0e0e0;
+      height: 100px; /* Altura base ajustable */
+      padding: 5px; box-sizing: border-box;
+    }
+
+    /* CONTENEDOR INTERNO DE CELDA (Flexbox para centrado) */
+    .cell-content {
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: center;
+      width: 100%; 
+      height: 100%; /* Ocupar toda la celda */
+      max-height: 100px; /* Limite estricto para evitar expansión */
+      overflow: hidden; /* Ocultar desbordamiento inicial */
+    }
+
+    /* TIPOGRAFÍA DINÁMICA DE CELDAS */
+    .codigo { font-size: 10px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; }
+    
+    .materia {
+      font-weight: 700;
+      font-size: 32px; /* Base, ajustable por JS/AI */
+      text-transform: uppercase;
+      line-height: 1.1;
+      width: 100%;
+      text-align: center;
+      /* Propiedades para balanceo inteligente */
+      text-wrap: balance; 
+      white-space: normal;
+      /* Intelligent breaking strategies */
+      hyphens: auto; 
+      -webkit-hyphens: auto;
+      word-break: break-word; /* Ensure long words break */
+      overflow-wrap: break-word;
+    }
+
+    .info { font-size: 11px; color: #ccc; line-height: 1.3; }
+    .profesor { font-size: 10px; color: #888; }
+
+    /* PALETA DE COLORES */
+    .color-blue { color: #00e5ff; }
+    .color-dark-blue { color: #4964f2; }
+    .color-red { color: #f42626; }
+    .color-pink { color: #e60098; }
+    .color-orange { color: #ef6d00; }
+    .color-purple { color: #7913d4; }
+    .color-turquoise { color: #00cea9; }
+    .color-dark-turquoise { color: #00866e; }
+
+    /* ESTILOS COLUMNA VIRTUAL (OPCIONAL) */
+    th.virtual-header { background-color: #6a1b9a; }
+    td.virtual-cell {
+      background-color: #1e1e1e;
+      vertical-align: top; padding: 10px;
+    }
+    .virtual-container {
+      display: flex; flex-direction: column; gap: 15px; height: 100%;
+    }
+    .virtual-card {
+      background-color: #252525;
+      padding: 5px 10px; border-radius: 10px; text-align: center;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="hoja">
+    <div class="titulo-container">
+      <h1>Horario de Clases</h1>
+    </div>
+    
+    <table class="tabla-horario">
+      <thead>
+        <tr>
+          <th class="vacio"><!-- Espacio Logo --></th>
+          <!-- DÍAS: Ajustable (L-V, L-S, etc.) -->
+          <th class="dia">Lunes</th>
+          <th class="dia">Martes</th>
+          <th class="dia">Miércoles</th>
+          <th class="dia">Jueves</th>
+          <th class="dia">Viernes</th>
+          <!-- COLUMNA OPCIONAL VIRTUALES -->
+          <th class="dia virtual-header">Virtuales</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- FILA DE EJEMPLO: 8:45 - 10:15 -->
+        <tr>
+          <th class="hora">8:45-10:15</th>
+          
+          <!-- CELDAS DE CLASE (Iterar por días) -->
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-blue">MATERIA CON NOMBRE MUY LARGO 1</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR X</span>
+            </div>
+          </td>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-dark-blue">MATERIA 2</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR Y</span>
+            </div>
+          </td>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-blue">MATERIA CON NOMBRE MUY LARGO 1</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR X</span>
+            </div>
+          </td>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-dark-blue">MATERIA 2</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR Y</span>
+            </div>
+          </td>
+          <td class="clase">
+             <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-red">MATERIA 3</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR Z</span>
+            </div>
+          </td>
+
+          <!-- CELDA CONTENEDORA VIRTUALES (Rowspan cubre N filas) -->
+          <!-- Si se elimina esta columna, eliminar este TD y el TH correspondiente -->
+          <td class="virtual-cell" rowspan="5">
+            <div class="virtual-container">
+              <!-- Tarjeta Virtual Iterativa -->
+              <div class="virtual-card">
+                 <div class="cell-content">
+                  <span class="codigo">VIRT-001</span>
+                  <span class="materia color-pink">MATERIA VIRTUAL 1</span>
+                  <span class="info">MOODLE</span>
+                  <span class="profesor">PROFESOR V1</span>
+                </div>
+              </div>
+              <div class="virtual-card">
+                 <div class="cell-content">
+                  <span class="codigo">VIRT-002</span>
+                  <span class="materia color-turquoise">MATERIA VIRTUAL 2</span>
+                  <span class="info">MOODLE</span>
+                  <span class="profesor">PROFESOR V2</span>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- RESTO DE FILAS (Estructura estándar) -->
+        <tr>
+          <th class="hora">10:30-12:00</th>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-pink">MATERIA 4</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR A</span>
+            </div>
+          </td>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-orange">MATERIA 5</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR B</span>
+            </div>
+          </td>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-pink">MATERIA 4</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR A</span>
+            </div>
+          </td>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-orange">MATERIA 5</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR B</span>
+            </div>
+          </td>
+          <td class="vacio-cell"></td>
+        </tr>
+
+        <tr>
+          <th class="hora">12:15-1:45</th>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-purple">MATERIA EXTRAORDINARIAMENTE LARGA 6</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR C</span>
+            </div>
+          </td>
+          <td class="vacio-cell"></td>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-purple">MATERIA EXTRAORDINARIAMENTE LARGA 6</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR C</span>
+            </div>
+          </td>
+          <td class="vacio-cell"></td>
+          <td class="vacio-cell"></td>
+        </tr>
+
+        <tr>
+          <th class="hora">2:00-3:30</th>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-turquoise">MATERIA 7</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR D</span>
+            </div>
+          </td>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-dark-turquoise">MATERIA 8</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR E</span>
+            </div>
+          </td>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-turquoise">MATERIA 7</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR D</span>
+            </div>
+          </td>
+          <td class="clase">
+            <div class="cell-content">
+              <span class="codigo">SEC: XYZ</span>
+              <span class="materia color-dark-turquoise">MATERIA 8</span>
+              <span class="info">AULA: ABC</span>
+              <span class="profesor">PROFESOR E</span>
+            </div>
+          </td>
+          <td class="vacio-cell"></td>
+        </tr>
+
+        <tr>
+          <!-- Fila de ejemplo vacía -->
+          <th class="hora">3:45-5:15</th>
+          <td class="vacio-cell"></td>
+          <td class="vacio-cell"></td>
+          <td class="vacio-cell"></td>
+          <td class="vacio-cell"></td>
+          <td class="vacio-cell"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <script>
+    /*
+      SCRIPT DE AJUSTE DE TEXTO INTELIGENTE v2
+      Reglas:
+      1. Las celdas tienen un tamaño FIJO (100px aprox). No deben expandirse.
+      2. El texto debe "fluir" equitativamente (text-wrap: balance).
+      3. Si el texto es una palabra larga aislada -> Disminuir font hasta que quepa horizontalmente.
+      4. Si el contenido total (varias lineas) excede la celda verticalmente -> Disminuir font hasta que quepa.
+    */
+    function fitText() {
+        // Seleccionamos ambos tipos de contenedores posibles
+        const containers = document.querySelectorAll('.cell-content');
+        
+        containers.forEach(container => {
+            const materia = container.querySelector('.materia');
+            if (!materia) return;
+
+            // 1. Resetear a estado base para medición
+            materia.style.fontSize = '32px'; 
+            materia.style.lineHeight = '1.1';
+            
+            let fontSize = 32;
+            const minFontSize = 9; // Límite de legibilidad
+
+            // Función de control de overflow
+            const isOverflowing = () => {
+                // A. Control de Altura (Contenedor lleno)
+                // Si el contenido es más alto que el contenedor fijo, hay que reducir.
+                const heightOverflow = container.scrollHeight > container.clientHeight;
+
+                // B. Control de Anchura (Palabra muy larga que rompe el ancho)
+                const widthOverflow = materia.scrollWidth > materia.clientWidth;
+
+                return heightOverflow || widthOverflow;
+            };
+
+            // 2. Loop de ajuste
+            while (isOverflowing() && fontSize > minFontSize) {
+                fontSize -= 0.5; // Reducción granular para mayor precisión
+                materia.style.fontSize = fontSize + 'px';
+            }
+        });
+    }
+
+    // Ejecutar al cargar y al cambiar tamaño de ventana con debounce básico
+    window.addEventListener('load', fitText);
+    
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(fitText, 100);
+    });
+
+    // Ejecutar inmediatamente también
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', fitText);
+    } else {
+        fitText();
+    }
+  </script>
+</body>
+</html>

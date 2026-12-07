@@ -1,0 +1,709 @@
+{
+  "name": "Horarios Unimet — AI PDF-to-Schedule Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## STAGE 1: Multi-Channel Ingestion & PDF Extraction\nAccepts messy university schedule PDFs from either a **Telegram Bot** or a **Web Form**, extracts raw text, tags the source channel, and normalizes lines in JavaScript.",
+        "height": 620,
+        "width": 1060,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -280,
+        -260
+      ],
+      "id": "07e360d9-4a45-4b3e-b84e-fe7031954bc7",
+      "name": "Stage 1 Overview"
+    },
+    {
+      "parameters": {
+        "content": "## STAGE 2: Two-Stage Gemini LLM Pipeline\n1. **Parse:** Converts unstructured text lines into strict JSON validated against Draft 2020-12 JSON Schema.\n2. **Render HTML:** Injects a responsive dark-mode A4 HTML/CSS template (with JS auto-fit typography) and outputs structured HTML.",
+        "height": 620,
+        "width": 1060,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        -260
+      ],
+      "id": "d947c8d3-3ca7-4bb4-8b08-f7844e7d0839",
+      "name": "Stage 2 Overview"
+    },
+    {
+      "parameters": {
+        "content": "## STAGE 3: A4 PDF Rendering & Channel Delivery\nConverts the generated HTML to a landscape A4 PDF via PDF.co, downloads the binary file, and routes delivery back to **Telegram** or **local disk** based on the input channel.",
+        "height": 620,
+        "width": 1040,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        -260
+      ],
+      "id": "8ea00569-d149-414d-af47-9696b6bd6311",
+      "name": "Stage 3 Overview"
+    },
+    {
+      "parameters": {
+        "formTitle": "Horarios Unimet — Generador de Horario",
+        "formDescription": "Sube tu archivo PDF de horario descargado desde Sirius para generar una versión visual en formato A4.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "PDF",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -200,
+        -60
+      ],
+      "id": "d2e59623-f7cd-434d-902a-707d2eb985e2",
+      "name": "Web Form Trigger",
+      "webhookId": "horarios-unimet-form"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -200,
+        140
+      ],
+      "id": "b90776c7-cb18-4e39-b344-8931d1b5df81",
+      "name": "Telegram Trigger",
+      "webhookId": "horarios-unimet-telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "PDF",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        40,
+        -60
+      ],
+      "id": "c1845584-ed82-4102-b25e-261ffddf1825",
+      "name": "Extract PDF (Web Form)"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        40,
+        140
+      ],
+      "id": "1c1e2f26-34e4-43a4-925f-f79de6d7d3e8",
+      "name": "Extract PDF (Telegram)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9310d898-0e29-4f17-a2c2-9ce99a68be9d",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "1ab60716-8f2f-43f7-b16a-352b5211d314",
+              "name": "source_channel",
+              "value": "web_form",
+              "type": "string"
+            },
+            {
+              "id": "4257e72e-b799-45dc-aef8-aeff3d8efbfa",
+              "name": "telegram_chat_id",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        280,
+        -60
+      ],
+      "id": "16365e8c-501f-4003-881e-e3258221f130",
+      "name": "Tag Web Form Payload"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cd032545-dc89-4997-8c0a-d005a25e4e91",
+              "name": "text",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "c350001c-7f16-4c71-94ad-e8b6598f6b79",
+              "name": "source_channel",
+              "value": "telegram",
+              "type": "string"
+            },
+            {
+              "id": "c088ddcb-7cef-4846-a213-db5328d608ae",
+              "name": "telegram_chat_id",
+              "value": "={{ String($('Telegram Trigger').item.json.message.chat.id) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        280,
+        140
+      ],
+      "id": "551cfe2f-fc1f-4614-8f48-47987bcc4dd4",
+      "name": "Tag Telegram Payload"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize extracted PDF text into a clean array of non-empty lines\nfor (const item of $input.all()) {\n  if (item.json && typeof item.json.text === 'string') {\n    item.json.lines = item.json.text\n      .split(/\\r?\\n/)\n      .map((line) => line.trim())\n      .filter((line) => line.length > 0);\n    delete item.json.text;\n  }\n}\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        40
+      ],
+      "id": "588c81ac-997c-4809-a4d4-072bc151d488",
+      "name": "Normalize Lines (JS)"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json.lines) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Convierte el arreglo de líneas extraídas del PDF del horario en un JSON estructurado que contenga: el periodo, nombre del estudiante, id del estudiante y una lista de materias. Para cada materia incluye: nombre, código, sección y una lista de horarios. Cada horario debe incluir el día, la hora de inicio (HH:MM), hora de fin (HH:MM), aula (si aplica, de lo contrario null) y profesor (si aplica, de lo contrario null). Ten en cuenta que algunas clases pueden no tener aula ni profesor, pueden ser virtuales o actividades deportivas. Asegúrate de agrupar todos los horarios bajo su respectiva materia y no duplicar materias.\n\nEjemplo:\n{\n  \"periodo\": \"2025 - 001\",\n  \"estudiante\": \"Pérez, María\",\n  \"id_estudiante\": \"00000001\",\n  \"materias\": [\n    {\n      \"nombre\": \"ESTRUCTURAS DE DATOS\",\n      \"codigo\": \"BPTED01\",\n      \"seccion\": \"BPTED01-1\",\n      \"horarios\": [\n        {\n          \"dia\": \"Lunes\",\n          \"hora_inicio\": \"10:30\",\n          \"hora_fin\": \"12:00\",\n          \"aula\": \"A2-312\",\n          \"profesor\": \"Prof. Ejemplo A\"\n        },\n        {\n          \"dia\": \"Miércoles\",\n          \"hora_inicio\": \"10:30\",\n          \"hora_fin\": \"12:00\",\n          \"aula\": \"A2-312\",\n          \"profesor\": \"Prof. Ejemplo A\"\n        }\n      ]\n    },\n    {\n      \"nombre\": \"ACTIVIDAD DEPORTIVA\",\n      \"codigo\": \"FGSDE01\",\n      \"seccion\": \"FGSDE01-1\",\n      \"horarios\": [\n        {\n          \"dia\": \"Martes\",\n          \"hora_inicio\": \"12:15\",\n          \"hora_fin\": \"13:45\",\n          \"aula\": null,\n          \"profesor\": \"Prof. Ejemplo B\"\n        }\n      ]\n    },\n    {\n      \"nombre\": \"ELECTIVA VIRTUAL\",\n      \"codigo\": \"FGELV02\",\n      \"seccion\": \"FGELV02-1\",\n      \"horarios\": [\n        {\n          \"dia\": \"Virtual\",\n          \"hora_inicio\": \"00:00\",\n          \"hora_fin\": \"00:00\",\n          \"aula\": null,\n          \"profesor\": null\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.6,
+      "position": [
+        900,
+        40
+      ],
+      "id": "335e7a6a-0948-4ce5-b60a-af1b6c10fded",
+      "name": "Stage 1: Parse Schedule JSON"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-lite-latest",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        880,
+        240
+      ],
+      "id": "b7c3c50d-d5cd-4390-952f-fd8213e7e807",
+      "name": "Gemini Model (Parser)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"title\": \"HorarioEstudiantil\",\n  \"type\": \"object\",\n  \"required\": [\n    \"periodo\",\n    \"estudiante\",\n    \"id_estudiante\",\n    \"materias\"\n  ],\n  \"properties\": {\n    \"periodo\": {\n      \"type\": \"string\"\n    },\n    \"estudiante\": {\n      \"type\": \"string\"\n    },\n    \"id_estudiante\": {\n      \"type\": \"string\"\n    },\n    \"materias\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"nombre\",\n          \"codigo\",\n          \"seccion\",\n          \"horarios\"\n        ],\n        \"properties\": {\n          \"nombre\": {\n            \"type\": \"string\"\n          },\n          \"codigo\": {\n            \"type\": \"string\"\n          },\n          \"seccion\": {\n            \"type\": \"string\"\n          },\n          \"horarios\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"required\": [\n                \"dia\",\n                \"hora_inicio\",\n                \"hora_fin\"\n              ],\n              \"properties\": {\n                \"dia\": {\n                  \"type\": \"string\"\n                },\n                \"hora_inicio\": {\n                  \"type\": \"string\",\n                  \"pattern\": \"^\\\\d{2}:\\\\d{2}$\"\n                },\n                \"hora_fin\": {\n                  \"type\": \"string\",\n                  \"pattern\": \"^\\\\d{2}:\\\\d{2}$\"\n                },\n                \"aula\": {\n                  \"type\": [\n                    \"string\",\n                    \"null\"\n                  ]\n                },\n                \"profesor\": {\n                  \"type\": [\n                    \"string\",\n                    \"null\"\n                  ]\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1080,
+        240
+      ],
+      "id": "f592f5aa-1db5-4867-b38e-e0db6bd4305d",
+      "name": "JSON Schema Parser"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eb0fa127-a925-442f-9db8-ef19bd9128bf",
+              "name": "plantilla",
+              "value": "<!DOCTYPE html>\n<!-- \n  PLANTILLA INTELIGENTE PARA GENERACIÓN DE HORARIOS (AI-FRIENDLY A4)\n  \n  INSTRUCCIONES PARA LA IA GENERADORA:\n  1. ESTRUCTURA FLEXIBLE: Esta tabla es una matriz que DEBE adaptarse a los datos.\n     - Puedes agregar o eliminar filas (bloques horarios) según sea necesario.\n     - Puedes agregar o eliminar columnas (días) si el horario lo requiere (ej: Lunes a Sábado).\n  \n  2. COLUMNA VIRTUAL (OPCIONAL): \n     - La columna \"Virtuales\" y su celda lateral (rowspan) son COMPLETAMENTE OPCIONALES.\n     - Si NO hay materias virtuales en los datos de entrada, ELIMINA la etiqueta <th>Virtuales</th> y la etiqueta <td> correspondiente que contiene las tarjetas virtuales.\n  \n  3. ESTÉTICA Y AJUSTE A4 (CRÍTICO):\n     - El objetivo PRIORITARIO es que la tabla completa quepa en UNA hoja A4 apaisada.\n     - Si modificas la matriz agregando filas o columnas, DEBES REDUCIR proporcionalmente el alto/ancho de las celdas (th, td) para asegurar que la tabla no exceda el tamaño de la página.\n     - El script de ajuste de texto incluido trabajará con el tamaño que tú definas para la celda.\n     - Si necesitas más colores, agrega nuevas clases .color-X en la sección <style>.\n-->\n<html lang=\"es\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Horario de Clases</title>\n  <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n  <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n  <link href=\"https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap\" rel=\"stylesheet\">\n  <style>\n    body {\n      margin: 0; padding: 0;\n      font-family: 'Roboto Condensed', sans-serif;\n      background-color: #121212;\n      color: white;\n      display: flex; justify-content: center; align-items: center;\n      min-height: 100vh;\n      min-width: 1550px; \n    }\n    .hoja {\n      width: 100%; max-width: 1500px;\n      padding: 20px; box-sizing: border-box;\n    }\n    .titulo-container { text-align: center; padding: 10px; }\n    .titulo-container h1 {\n      font-size: 36px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;\n    }\n\n    /* SISTEMA DE GRILLA/TABLA */\n    .tabla-horario {\n      width: 100%;\n      border-collapse: separate;\n      border-spacing: 10px; /* Espaciado entre celdas */\n      table-layout: fixed;\n    }\n    \n    th, td {\n      text-align: center; vertical-align: middle;\n      border-radius: 15px; border: none;\n    }\n\n    /* CABECERAS (Días) */\n    th.dia {\n      background-color: #16a1db; color: white;\n      font-weight: 700; font-size: 32px; text-transform: uppercase;\n      height: 60px; padding: 20px 4px;\n    }\n\n    /* COLUMNA HORARIA (Izquierda) */\n    th.hora {\n      background-color: #ef6d00; color: white;\n      font-weight: 700; font-size: 32px;\n    }\n\n    /* ESPACIO LOGO (Sup. Izq) */\n    th.vacio { background-color: transparent; }\n\n    /* CELDAS DE MATERIA */\n    td.clase, td.vacio-cell {\n      background-color: #252525; /* Fondo tarjeta */\n      color: #e0e0e0;\n      height: 100px; /* Altura base ajustable */\n      padding: 5px; box-sizing: border-box;\n    }\n\n    /* CONTENEDOR INTERNO DE CELDA (Flexbox para centrado) */\n    .cell-content {\n      display: flex; flex-direction: column;\n      justify-content: center; align-items: center;\n      width: 100%; \n      height: 100%; /* Ocupar toda la celda */\n      max-height: 100px; /* Limite estricto para evitar expansión */\n      overflow: hidden; /* Ocultar desbordamiento inicial */\n    }\n\n    /* TIPOGRAFÍA DINÁMICA DE CELDAS */\n    .codigo { font-size: 10px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; }\n    \n    .materia {\n      font-weight: 700;\n      font-size: 32px; /* Base, ajustable por JS/AI */\n      text-transform: uppercase;\n      line-height: 1.1;\n      width: 100%;\n      text-align: center;\n      /* Propiedades para balanceo inteligente */\n      text-wrap: balance; \n      white-space: normal;\n      /* Intelligent breaking strategies */\n      hyphens: auto; \n      -webkit-hyphens: auto;\n      word-break: break-word; /* Ensure long words break */\n      overflow-wrap: break-word;\n    }\n\n    .info { font-size: 11px; color: #ccc; line-height: 1.3; }\n    .profesor { font-size: 10px; color: #888; }\n\n    /* PALETA DE COLORES */\n    .color-blue { color: #00e5ff; }\n    .color-dark-blue { color: #4964f2; }\n    .color-red { color: #f42626; }\n    .color-pink { color: #e60098; }\n    .color-orange { color: #ef6d00; }\n    .color-purple { color: #7913d4; }\n    .color-turquoise { color: #00cea9; }\n    .color-dark-turquoise { color: #00866e; }\n\n    /* ESTILOS COLUMNA VIRTUAL (OPCIONAL) */\n    th.virtual-header { background-color: #6a1b9a; }\n    td.virtual-cell {\n      background-color: #1e1e1e;\n      vertical-align: top; padding: 10px;\n    }\n    .virtual-container {\n      display: flex; flex-direction: column; gap: 15px; height: 100%;\n    }\n    .virtual-card {\n      background-color: #252525;\n      padding: 5px 10px; border-radius: 10px; text-align: center;\n    }\n\n  </style>\n</head>\n<body>\n  <div class=\"hoja\">\n    <div class=\"titulo-container\">\n      <h1>Horario de Clases</h1>\n    </div>\n    \n    <table class=\"tabla-horario\">\n      <thead>\n        <tr>\n          <th class=\"vacio\"><!-- Espacio Logo --></th>\n          <!-- DÍAS: Ajustable (L-V, L-S, etc.) -->\n          <th class=\"dia\">Lunes</th>\n          <th class=\"dia\">Martes</th>\n          <th class=\"dia\">Miércoles</th>\n          <th class=\"dia\">Jueves</th>\n          <th class=\"dia\">Viernes</th>\n          <!-- COLUMNA OPCIONAL VIRTUALES -->\n          <th class=\"dia virtual-header\">Virtuales</th>\n        </tr>\n      </thead>\n      <tbody>\n        <!-- FILA DE EJEMPLO: 8:45 - 10:15 -->\n        <tr>\n          <th class=\"hora\">8:45-10:15</th>\n          \n          <!-- CELDAS DE CLASE (Iterar por días) -->\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-blue\">MATERIA CON NOMBRE MUY LARGO 1</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR X</span>\n            </div>\n          </td>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-dark-blue\">MATERIA 2</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR Y</span>\n            </div>\n          </td>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-blue\">MATERIA CON NOMBRE MUY LARGO 1</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR X</span>\n            </div>\n          </td>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-dark-blue\">MATERIA 2</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR Y</span>\n            </div>\n          </td>\n          <td class=\"clase\">\n             <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-red\">MATERIA 3</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR Z</span>\n            </div>\n          </td>\n\n          <!-- CELDA CONTENEDORA VIRTUALES (Rowspan cubre N filas) -->\n          <!-- Si se elimina esta columna, eliminar este TD y el TH correspondiente -->\n          <td class=\"virtual-cell\" rowspan=\"5\">\n            <div class=\"virtual-container\">\n              <!-- Tarjeta Virtual Iterativa -->\n              <div class=\"virtual-card\">\n                 <div class=\"cell-content\">\n                  <span class=\"codigo\">VIRT-001</span>\n                  <span class=\"materia color-pink\">MATERIA VIRTUAL 1</span>\n                  <span class=\"info\">MOODLE</span>\n                  <span class=\"profesor\">PROFESOR V1</span>\n                </div>\n              </div>\n              <div class=\"virtual-card\">\n                 <div class=\"cell-content\">\n                  <span class=\"codigo\">VIRT-002</span>\n                  <span class=\"materia color-turquoise\">MATERIA VIRTUAL 2</span>\n                  <span class=\"info\">MOODLE</span>\n                  <span class=\"profesor\">PROFESOR V2</span>\n                </div>\n              </div>\n            </div>\n          </td>\n        </tr>\n\n        <!-- RESTO DE FILAS (Estructura estándar) -->\n        <tr>\n          <th class=\"hora\">10:30-12:00</th>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-pink\">MATERIA 4</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR A</span>\n            </div>\n          </td>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-orange\">MATERIA 5</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR B</span>\n            </div>\n          </td>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-pink\">MATERIA 4</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR A</span>\n            </div>\n          </td>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-orange\">MATERIA 5</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR B</span>\n            </div>\n          </td>\n          <td class=\"vacio-cell\"></td>\n        </tr>\n\n        <tr>\n          <th class=\"hora\">12:15-1:45</th>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-purple\">MATERIA EXTRAORDINARIAMENTE LARGA 6</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR C</span>\n            </div>\n          </td>\n          <td class=\"vacio-cell\"></td>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-purple\">MATERIA EXTRAORDINARIAMENTE LARGA 6</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR C</span>\n            </div>\n          </td>\n          <td class=\"vacio-cell\"></td>\n          <td class=\"vacio-cell\"></td>\n        </tr>\n\n        <tr>\n          <th class=\"hora\">2:00-3:30</th>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-turquoise\">MATERIA 7</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR D</span>\n            </div>\n          </td>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-dark-turquoise\">MATERIA 8</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR E</span>\n            </div>\n          </td>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-turquoise\">MATERIA 7</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR D</span>\n            </div>\n          </td>\n          <td class=\"clase\">\n            <div class=\"cell-content\">\n              <span class=\"codigo\">SEC: XYZ</span>\n              <span class=\"materia color-dark-turquoise\">MATERIA 8</span>\n              <span class=\"info\">AULA: ABC</span>\n              <span class=\"profesor\">PROFESOR E</span>\n            </div>\n          </td>\n          <td class=\"vacio-cell\"></td>\n        </tr>\n\n        <tr>\n          <!-- Fila de ejemplo vacía -->\n          <th class=\"hora\">3:45-5:15</th>\n          <td class=\"vacio-cell\"></td>\n          <td class=\"vacio-cell\"></td>\n          <td class=\"vacio-cell\"></td>\n          <td class=\"vacio-cell\"></td>\n          <td class=\"vacio-cell\"></td>\n        </tr>\n      </tbody>\n    </table>\n  </div>\n  \n  <script>\n    /*\n      SCRIPT DE AJUSTE DE TEXTO INTELIGENTE v2\n      Reglas:\n      1. Las celdas tienen un tamaño FIJO (100px aprox). No deben expandirse.\n      2. El texto debe \"fluir\" equitativamente (text-wrap: balance).\n      3. Si el texto es una palabra larga aislada -> Disminuir font hasta que quepa horizontalmente.\n      4. Si el contenido total (varias lineas) excede la celda verticalmente -> Disminuir font hasta que quepa.\n    */\n    function fitText() {\n        // Seleccionamos ambos tipos de contenedores posibles\n        const containers = document.querySelectorAll('.cell-content');\n        \n        containers.forEach(container => {\n            const materia = container.querySelector('.materia');\n            if (!materia) return;\n\n            // 1. Resetear a estado base para medición\n            materia.style.fontSize = '32px'; \n            materia.style.lineHeight = '1.1';\n            \n            let fontSize = 32;\n            const minFontSize = 9; // Límite de legibilidad\n\n            // Función de control de overflow\n            const isOverflowing = () => {\n                // A. Control de Altura (Contenedor lleno)\n                // Si el contenido es más alto que el contenedor fijo, hay que reducir.\n                const heightOverflow = container.scrollHeight > container.clientHeight;\n\n                // B. Control de Anchura (Palabra muy larga que rompe el ancho)\n                const widthOverflow = materia.scrollWidth > materia.clientWidth;\n\n                return heightOverflow || widthOverflow;\n            };\n\n            // 2. Loop de ajuste\n            while (isOverflowing() && fontSize > minFontSize) {\n                fontSize -= 0.5; // Reducción granular para mayor precisión\n                materia.style.fontSize = fontSize + 'px';\n            }\n        });\n    }\n\n    // Ejecutar al cargar y al cambiar tamaño de ventana con debounce básico\n    window.addEventListener('load', fitText);\n    \n    let resizeTimer;\n    window.addEventListener('resize', () => {\n        clearTimeout(resizeTimer);\n        resizeTimer = setTimeout(fitText, 100);\n    });\n\n    // Ejecutar inmediatamente también\n    if (document.readyState === 'loading') {\n        document.addEventListener('DOMContentLoaded', fitText);\n    } else {\n        fitText();\n    }\n  </script>\n</body>\n</html>\n",
+              "type": "string"
+            },
+            {
+              "id": "55c6c00f-b560-40b3-9fad-eaec121503c4",
+              "name": "schedule_json",
+              "value": "={{ JSON.stringify($json.output) }}",
+              "type": "string"
+            },
+            {
+              "id": "d46c44f0-074e-4988-a44d-1cfd6a7c28f1",
+              "name": "source_channel",
+              "value": "={{ $('Normalize Lines (JS)').item.json.source_channel }}",
+              "type": "string"
+            },
+            {
+              "id": "ec1dc2c4-022e-4931-8329-abe7d10a9ab1",
+              "name": "telegram_chat_id",
+              "value": "={{ $('Normalize Lines (JS)').item.json.telegram_chat_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1260,
+        40
+      ],
+      "id": "2b6b8b43-0fff-4b2d-ab3a-ca751b5ec105",
+      "name": "Inject A4 HTML Template"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.schedule_json }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Adapta el HTML de la siguiente plantilla A4 con el JSON del horario del estudiante, respetando estrictamente el diseño, la paleta de colores y el script de ajuste de texto:\n\n{{ $json.plantilla }}"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.6,
+      "position": [
+        1520,
+        40
+      ],
+      "id": "2ae3d8a8-46b7-45f8-a5f0-94b33ffe0422",
+      "name": "Stage 2: Generate Branded HTML"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-lite-latest",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        240
+      ],
+      "id": "bcea810f-2e6a-4c52-a8e2-c4d8ee77a703",
+      "name": "Gemini Model (HTML Renderer)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_WITH_YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"html\": \"<!DOCTYPE html>\\n<html lang=\\\"es\\\">\\n<head><meta charset=\\\"UTF-8\\\"><title>Horario de Clases</title></head>\\n<body><div class=\\\"hoja\\\"><h1>Horario de Clases</h1></div></body>\\n</html>\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1700,
+        240
+      ],
+      "id": "d71094c1-1942-441a-a045-feb158de6ecc",
+      "name": "HTML Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "URL/HTML to PDF",
+        "convertType": "htmlToPDF",
+        "html": "={{ $json.output.html }}",
+        "advancedOptions": {
+          "name": "Horario_Unimet",
+          "orientation": "landscape",
+          "paperSize": "a4",
+          "margins": "0in",
+          "mediaType": "screen"
+        }
+      },
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        40
+      ],
+      "id": "5b9e70ce-be73-4383-83e3-fa1fe92d04c3",
+      "name": "Render HTML to A4 PDF (PDF.co)",
+      "credentials": {
+        "pdfcoApi": {
+          "id": "REPLACE_WITH_YOUR_PDFCO_CREDENTIAL_ID",
+          "name": "PDF.co API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2240,
+        40
+      ],
+      "id": "c4f4829e-deb9-4f8a-ba16-49947f5f1569",
+      "name": "Download Generated PDF"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "e65842f6-420a-4861-b049-0bab005875a4",
+              "leftValue": "={{ $('Inject A4 HTML Template').item.json.source_channel }}",
+              "rightValue": "telegram",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        40
+      ],
+      "id": "d80f0fb1-042e-4c74-b069-5595a21f3569",
+      "name": "Is Telegram Channel?"
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $('Inject A4 HTML Template').item.json.telegram_chat_id }}",
+        "binaryData": true,
+        "additionalFields": {
+          "fileName": "Horario_Unimet.pdf"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2740,
+        -60
+      ],
+      "id": "bfaa79e2-0419-43c7-bd32-3186968a4a24",
+      "name": "Send PDF via Telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/tmp/Horario_Unimet_{{ $now.toFormat('yyyyLLdd_HHmmss') }}.pdf",
+        "dataPropertyName": "data",
+        "options": {
+          "append": false
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2740,
+        140
+      ],
+      "id": "337b91a4-8035-4b49-9e92-55270bfd5978",
+      "name": "Save PDF to Disk"
+    }
+  ],
+  "connections": {
+    "Web Form Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF (Web Form)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF (Web Form)": {
+      "main": [
+        [
+          {
+            "node": "Tag Web Form Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF (Telegram)": {
+      "main": [
+        [
+          {
+            "node": "Tag Telegram Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Web Form Payload": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lines (JS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Telegram Payload": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lines (JS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lines (JS)": {
+      "main": [
+        [
+          {
+            "node": "Stage 1: Parse Schedule JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model (Parser)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Stage 1: Parse Schedule JSON",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON Schema Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Stage 1: Parse Schedule JSON",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stage 1: Parse Schedule JSON": {
+      "main": [
+        [
+          {
+            "node": "Inject A4 HTML Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inject A4 HTML Template": {
+      "main": [
+        [
+          {
+            "node": "Stage 2: Generate Branded HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model (HTML Renderer)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Stage 2: Generate Branded HTML",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Stage 2: Generate Branded HTML",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stage 2: Generate Branded HTML": {
+      "main": [
+        [
+          {
+            "node": "Render HTML to A4 PDF (PDF.co)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render HTML to A4 PDF (PDF.co)": {
+      "main": [
+        [
+          {
+            "node": "Download Generated PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Generated PDF": {
+      "main": [
+        [
+          {
+            "node": "Is Telegram Channel?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Telegram Channel?": {
+      "main": [
+        [
+          {
+            "node": "Send PDF via Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save PDF to Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "n8n"
+    },
+    {
+      "name": "ai-automation"
+    },
+    {
+      "name": "gemini"
+    },
+    {
+      "name": "telegram"
+    }
+  ]
+}
